@@ -1,0 +1,152 @@
+/* These scripts target ytd-comment-thread-renderer, #author-text, and #content-text. You can paste these directly into the console without inspecting specific elements first (assuming you are on the main YouTube tab).
+Script 1: Simple Extract (Visible Comments)
+Description: Grabs all currently loaded comments and exports them as a simple text file.
+code
+JavaScript
+*/
+(function () {
+    // 1. Select the comment threads based on your HTML dump
+    const commentElements = document.querySelectorAll('ytd-comment-thread-renderer');
+
+    if (commentElements.length === 0) {
+        console.warn("No comments found. Scroll down to load some first!");
+        return;
+    }
+    // 2. Extract Author and Text
+    const output = Array.from(commentElements).map(el => {
+        const author = el.querySelector('#author-text')?.innerText.trim() || 'Unknown';
+        const text = el.querySelector('#content-text')?.innerText.trim() || '';
+        return `${author
+            }: ${text
+            }`;
+    }).join('\n\n');
+
+    // 3. Download
+    const blob = new Blob([output
+    ],
+        {
+            type: 'text/plain'
+        });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'youtube_comments_simple.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    console.log(`Exported ${commentElements.length
+        } comments.`);
+})();
+/*Script 2: Formatted Export
+Description: Extracts comments and saves them with a clear separator line and numbering, similar to your screenshot request.
+code
+JavaScript*/
+(function () {
+    // 1. Select elements
+    const commentElements = document.querySelectorAll('ytd-comment-thread-renderer');
+
+    if (commentElements.length === 0) {
+        console.warn("No comments found. Scroll down to load some first!");
+        return;
+    }
+    // 2. Format the output
+    const output = Array.from(commentElements).map((el, i) => {
+        const author = el.querySelector('#author-text')?.innerText.trim() || 'Unknown';
+        const date = el.querySelector('#published-time-text')?.innerText.trim() || '';
+        const text = el.querySelector('#content-text')?.innerText.trim() || '';
+
+        return `--- COMMENT ${i + 1
+            } (${author
+            } - ${date
+            }) ---\n${text
+            }`;
+    }).join('\n\n');
+
+    // 3. Download
+    const blob = new Blob([output
+    ],
+        {
+            type: 'text/plain'
+        });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'youtube_comments_formatted.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+})();
+/*Script 3: Auto-Scroll & Extract
+Description: This script automatically scrolls the main window (standard behavior for YouTube comments) to load more items before downloading.
+code
+JavaScript*/
+(async () => {
+    console.log("Starting auto-scroll for comments...");
+
+    // Configuration
+    const MAX_SCROLL_ATTEMPTS = 15; // Number of times to scroll
+    const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    let lastHeight = 0;
+    let sameHeightCounter = 0;
+    let scrollAttempts = 0;
+
+    // 1. Scroll Loop (Targets the main Window)
+    while (sameHeightCounter < 3 && scrollAttempts < MAX_SCROLL_ATTEMPTS) {
+        // Scroll to bottom of page
+        window.scrollTo(0, document.documentElement.scrollHeight);
+
+        await delay(2000); // Wait 2 seconds for comments to fetch
+
+        const currentHeight = document.documentElement.scrollHeight;
+        if (currentHeight === lastHeight) {
+            sameHeightCounter++;
+        } else {
+            sameHeightCounter = 0;
+            lastHeight = currentHeight;
+        }
+        scrollAttempts++;
+        console.log(`Scrolled... (${scrollAttempts
+            }/${MAX_SCROLL_ATTEMPTS
+            })`);
+    }
+    // 2. Extract Data
+    const commentElements = document.querySelectorAll('ytd-comment-thread-renderer');
+    console.log(`Found ${commentElements.length
+        } comments.`);
+
+    const output = Array.from(commentElements).map((el, i) => {
+        const author = el.querySelector('#author-text')?.innerText.trim() || 'Unknown';
+        const text = el.querySelector('#content-text')?.innerText.trim() || '';
+        return `[${i + 1
+            }
+        ] ${author
+            }: ${text
+            }`;
+    }).join('\n\n');
+
+    // 3. Download (with Fallback for blocked downloads)
+    try {
+        const blob = new Blob([output
+        ],
+            {
+                type: 'text/plain'
+            });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'all_comments_scrolled.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        console.warn("Download blocked. Copy the text below:");
+        console.log(output);
+    }
+
+    console.log("Done!");
+})();
